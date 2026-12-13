@@ -1121,6 +1121,7 @@ select.tx{appearance:auto}
     <div class="flt">
       <div class="seg" id="flS"><button type="button" data-s="all" aria-pressed="true">전체</button><button type="button" data-s="pending" aria-pressed="false">대기</button><button type="button" data-s="accepted" aria-pressed="false">수락</button><button type="button" data-s="rejected" aria-pressed="false">거부</button></div>
       <select id="flD" class="tx" aria-label="부서 필터"><option value="all">모든 부서</option><option value="HQ">지휘부</option><option value="RV">레이븐</option><option value="PH">팬텀</option><option value="TT">타이탄</option></select>
+      <select id="flR" class="tx" aria-label="계급 필터"><option value="all">모든 계급</option><option value="대령">대령</option><option value="중령">중령</option><option value="소령">소령</option><option value="대위">대위</option><option value="중위">중위</option><option value="소위">소위</option></select>
       <input id="flQ" class="tx" type="search" placeholder="코드네임·닉네임 검색" aria-label="검색">
     </div>
     <div id="appList"></div>
@@ -1631,7 +1632,13 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- 지휘부 콘솔 ---------- */
-const CM = {status: 'all', dept: 'all', q: '', open: new Set()};
+function cmMatch(a) {
+  const d = CM.dept, r = CM.rank; if (d === 'all' && r === 'all') return true;
+  const ok = k => { const [kd, kr] = k.split('|'); return (d === 'all' || kd === d) && (r === 'all' || kr === r); };
+  if (a.assign && a.assign.dept && ok(a.assign.dept + '|' + a.assign.rank)) return true;
+  return combos(a.app.depts || [], a.app.ranks || []).some(ok);
+}
+const CM = {status: 'all', dept: 'all', rank: 'all', q: '', open: new Set()};
 const STL = {pending: '심사 대기', accepted: '수락', rejected: '거부'};
 const FLD = [['nick', '닉네임'], ['contact', '연락처'], ['hours', '주 활동 시간대'], ['codename', '코드네임'], ['realname', '본명', 1], ['nation', '국적'], ['age', '나이'], ['gender', '성별'], ['skill', '개인 특기'], ['look', '외형'], ['persona', '성격'], ['reason', '제로에 오게 된 이유'], ['secret', '비밀 설정', 1], ['story', '하고 싶은 서사']];
 const SAMPLES = [
@@ -1664,7 +1671,7 @@ function cmRender() {
   for (const a of apps) if (a.status === 'accepted' && a.assign) { const k = a.assign.dept + '|' + a.assign.rank; acc[k] = (acc[k] || 0) + 1; }
   $('#cover').innerHTML = DORDER.map(id => '<div class="cvu d-' + id + '"><h4><svg aria-hidden="true"><use href="#i-' + id + '"/></svg>' + DEPTS[id].ko + '</h4>' + DEPTS[id].ranks.map(r => { const k = id + '|' + r, m = acc[k] || 0, cap = RANKS[r].cap; return '<div class="cvr' + (m >= cap ? ' full' : '') + '"><span>' + r + '</span><span class="mono">' + m + '/' + cap + '</span><small>지원 ' + (ap[k] || 0) + '</small></div>'; }).join('') + '</div>').join('');
   const q = CM.q;
-  const list = apps.filter(a => (CM.status === 'all' || a.status === CM.status) && (CM.dept === 'all' || (a.app.depts || []).indexOf(CM.dept) >= 0 || (a.assign && a.assign.dept === CM.dept)) && (!q || [a.app.codename, a.app.nick, a.app.contact, a.id].join(' ').toLowerCase().indexOf(q) >= 0));
+  const list = apps.filter(a => (CM.status === 'all' || a.status === CM.status) && cmMatch(a) && (!q || [a.app.codename, a.app.nick, a.app.contact, a.id].join(' ').toLowerCase().indexOf(q) >= 0));
   $('#appList').innerHTML = list.map(appCard).join('');
   $('#cmEmpty').hidden = apps.length > 0;
   $('#cmNone').hidden = !(apps.length && !list.length);
@@ -1719,6 +1726,7 @@ $('#appList').addEventListener('click', async e => {
 });
 $('#flS').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; CM.status = b.dataset.s; $$('#flS button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); cmRender(); });
 $('#flD').addEventListener('change', e => { CM.dept = e.target.value; cmRender(); });
+$('#flR').addEventListener('change', e => { CM.rank = e.target.value; cmRender(); });
 $('#flQ').addEventListener('input', e => { CM.q = e.target.value.trim().toLowerCase(); cmRender(); });
 $('#cmRefresh').addEventListener('click', () => { cmLoad(); toast('새로고침했어요'); });
 $('#cmLogout').addEventListener('click', () => { OP.pin = null; OP.data = null; location.hash = 'hub'; toast('콘솔을 잠갔어요'); });
