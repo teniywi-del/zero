@@ -788,7 +788,16 @@ claude-share{--claude-height:36px}
 textarea.tx{min-height:118px;resize:vertical}
 .tx:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px rgba(51,97,255,.25)}
 select.tx{appearance:auto}
-.fld.bad .tx,.bad .chip span{border-color:var(--red)}
+.fld.bad .tx,.bad .chip span,.fld.bad .upl{border-color:var(--red)}
+.upl{position:relative;display:flex;align-items:center;gap:14px;min-height:76px;padding:10px 14px;border:1px dashed var(--line2);border-radius:10px;background:#0b0d10;cursor:pointer;transition:border-color .2s,background .2s}
+.upl:hover{border-color:var(--blue);background:#0d1220}
+.upl:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(51,97,255,.25)}
+.upl input{position:absolute;width:1px;height:1px;opacity:0}
+.upl img{width:56px;height:70px;flex:none;object-fit:cover;border-radius:6px;box-shadow:0 0 0 1px var(--line2)}
+.upl-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.upl-t b{overflow:hidden;font-size:15px;color:#fff;white-space:nowrap;text-overflow:ellipsis}
+.upl-t small{font-size:13px;color:var(--dim)}
+.upl.has{border-style:solid;border-color:#2c43a0}
 .hintx{margin:0;font-size:13px;color:var(--dim)}
 .err{font-size:13px;font-weight:700;color:#ff8a8e}.err:empty{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -879,7 +888,7 @@ select.tx{appearance:auto}
             <small class="err" id="e-pick"></small></div>
           <div class="fg two">
             <div class="fld"><label for="f-skill">개인 특기 <span class="req">*</span></label><input class="tx" id="f-skill" maxlength="120"><small class="err" id="e-skill"></small></div>
-            <div class="fld"><label for="f-look">외형 (이미지 링크) <span class="req">*</span></label><input class="tx" id="f-look" maxlength="500" placeholder="https://" inputmode="url" autocomplete="off"><small class="err" id="e-look"></small></div>
+            <div class="fld"><span class="lb">외형 이미지 <span class="req">*</span><small class="hintx">JPG·PNG·WEBP·GIF · 5MB까지</small></span><label class="upl" for="f-lookfile"><input type="file" id="f-lookfile" accept="image/png,image/jpeg,image/webp,image/gif"><img id="lookPrev" alt="올린 외형 이미지 미리보기" hidden><span class="upl-t"><b id="lookTxt">사진 올리기</b><small id="lookSub">눌러서 이미지 파일을 고르세요</small></span></label><input type="hidden" id="f-look"><small class="err" id="e-look"></small></div>
           </div>
           <div class="fld"><label for="f-persona">성격 <span class="req">*</span></label><textarea class="tx" id="f-persona" maxlength="3000"></textarea><small class="err" id="e-persona"></small></div>
           <div class="fld"><label for="f-reason">제로에 오게 된 이유 <span class="req">*</span></label><textarea class="tx" id="f-reason" maxlength="3000"></textarea><small class="err" id="e-reason"></small></div>
@@ -1057,7 +1066,7 @@ select.tx{appearance:auto}
 .apdl dt{font-size:13.5px;font-weight:700;color:var(--dim)}
 .apdl dd{margin:0;white-space:pre-wrap;font-size:15px;color:#e1e5ea}
 .apdl .cf dt{color:#ff9a9e}
-.apdl img{display:block;max-width:180px;margin-top:8px;border-radius:8px}
+.apdl img{display:block;max-width:min(100%,280px);margin-top:8px;border-radius:8px}
 .apx{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .apt2{margin:10px 0 0;font:500 13px var(--mono);color:#59606b}
 .empty{padding:28px;border:1px dashed var(--line2);border-radius:14px;text-align:center;color:var(--dim)}
@@ -1456,7 +1465,8 @@ function readForm() {
 }
 function fillForm(o) {
   if (!o || typeof o !== 'object') return;
-  for (const f of FIELDS) if (typeof o[f] === 'string') $('#f-' + f).value = o[f];
+  for (const f of FIELDS) if (typeof o[f] === 'string' && !(f === 'look' && !/^https:\/\//i.test(o[f]))) $('#f-' + f).value = o[f];
+  if (/^https:\/\//i.test(o.look || '')) paintLook(o.look, '이전에 올린 사진', '다시 고르려면 누르세요');
   if (!PICK && Array.isArray(o.depts) && Array.isArray(o.ranks) && o.depts.length === 1 && o.ranks.length === 1 && pickOk(o.depts[0] + '|' + o.ranks[0])) PICK = o.depts[0] + '|' + o.ranks[0];
   for (const a of AGREE) $('#a-' + a).checked = !!(o.agree && o.agree[a]);
 }
@@ -1472,6 +1482,59 @@ function paintErrors(errs) {
   $$('#appform .bad').forEach(e => e.classList.remove('bad'));
   for (const x of errs) { const box = $('#e-' + x.f); if (box && !box.textContent) box.textContent = x.m; const fld = $('#f-' + x.f); if (fld && fld.closest('.fld')) fld.closest('.fld').classList.add('bad'); }
 }
+/* ---------- 외형 이미지 업로드 ---------- */
+const LOOK_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'], LOOK_MAX = 5 * 1024 * 1024;
+let LOOK = null, lookURL = '';
+function paintLook(src, title, sub) {
+  const im = $('#lookPrev'), box = im.closest('.upl');
+  if (src) { im.src = src; im.hidden = false; } else { im.removeAttribute('src'); im.hidden = true; }
+  box.classList.toggle('has', !!src);
+  $('#lookTxt').textContent = title || '사진 올리기';
+  $('#lookSub').textContent = sub || '눌러서 이미지 파일을 고르세요';
+}
+function resetLook() { LOOK = null; if (lookURL) URL.revokeObjectURL(lookURL); lookURL = ''; $('#f-lookfile').value = ''; $('#f-look').value = ''; paintLook(null); }
+function shrink(file) {
+  return new Promise(res => {
+    if (file.type === 'image/gif') { res(file); return; }
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      URL.revokeObjectURL(u);
+      const big = Math.max(im.naturalWidth, im.naturalHeight);
+      if (big <= 2200 && file.size <= 3 * 1024 * 1024) { res(file); return; }
+      const s = Math.min(1, 2000 / big), cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(im.naturalWidth * s)); cv.height = Math.max(1, Math.round(im.naturalHeight * s));
+      const x = cv.getContext('2d'); x.fillStyle = '#0b0d10'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height);
+      cv.toBlob(b => res(b || file), 'image/jpeg', 0.9);
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); res(null); };
+    im.src = u;
+  });
+}
+$('#f-lookfile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const fld = $('#f-look').closest('.fld'), er = $('#e-look');
+  if (LOOK_TYPES.indexOf(f.type) < 0) { resetLook(); fld.classList.add('bad'); er.textContent = 'JPG, PNG, WEBP, GIF 이미지만 올릴 수 있어요'; return; }
+  $('#lookTxt').textContent = '사진 준비 중…';
+  const b = await shrink(f);
+  if (!b) { resetLook(); fld.classList.add('bad'); er.textContent = '이 이미지는 열 수 없어요. 다른 파일로 올려 주세요'; return; }
+  if (b.size > LOOK_MAX) { resetLook(); fld.classList.add('bad'); er.textContent = '파일이 너무 커요. 5MB 이하로 올려 주세요'; return; }
+  if (lookURL) URL.revokeObjectURL(lookURL);
+  LOOK = {blob: b, type: b.type || f.type, name: f.name}; lookURL = URL.createObjectURL(b);
+  $('#f-look').value = 'file:' + f.name;
+  fld.classList.remove('bad'); er.textContent = '';
+  paintLook(lookURL, f.name, '사진 준비 완료 · 다시 고르려면 누르세요');
+});
+async function uploadLook() {
+  if (!LOOK) return null;
+  const ext = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif'}[LOOK.type] || 'jpg';
+  const path = 'looks/' + Date.now() + '-' + genKey().toLowerCase() + '.' + ext;
+  try {
+    const r = await fetch(SUPA_URL + '/storage/v1/object/zero-looks/' + path, {method: 'POST', headers: {apikey: SUPA_KEY, 'Content-Type': LOOK.type, 'Cache-Control': '31536000'}, body: LOOK.blob});
+    if (!r.ok) return null;
+    return SUPA_URL + '/storage/v1/object/public/zero-looks/' + path;
+  } catch (e) { return null; }
+}
+
 let draftT = 0;
 $('#appform').addEventListener('input', e => { clearTimeout(draftT); draftT = setTimeout(() => store.set('zero.draft.v1', readForm()), 400); const f = e.target.closest('.fld'); if (f && f.classList.contains('bad')) { f.classList.remove('bad'); const er = f.querySelector('.err'); if (er) er.textContent = ''; } });
 $('#appform').addEventListener('submit', async e => {
@@ -1487,6 +1550,13 @@ $('#appform').addEventListener('submit', async e => {
   $('#formErr').textContent = '';
   const btn = $('#sendBtn'); btn.disabled = true; $('#xmit').hidden = false;
   const t0 = Date.now();
+  if (LOOK) {
+    if (DB.mode === 'remote') {
+      const url = await uploadLook();
+      if (!url) { $('#xmit').hidden = true; btn.disabled = false; $('#formErr').textContent = '사진을 올리지 못했어요. 잠시 뒤 다시 시도해 주세요.'; return; }
+      o.look = url;
+    } else o.look = '(로컬 미리보기 · ' + LOOK.name + ')';
+  }
   const r = await DB.submit(o);
   await wait(Math.max(0, 1500 - (Date.now() - t0)));
   $('#xmit').hidden = true; btn.disabled = false;
@@ -1495,7 +1565,7 @@ $('#appform').addEventListener('submit', async e => {
   store.set('zero.mycode.v1', code); store.del('zero.draft.v1');
   $('#myCode').textContent = code; $('#doneName').textContent = o.codename;
   $('#crCode').value = code;
-  $('#appform').reset(); PICK = null; paintPick();
+  $('#appform').reset(); resetLook(); PICK = null; paintPick();
   $('#formWrap').hidden = true; $('#board').hidden = true; $('#done').hidden = false; window.scrollTo(0, 0);
   tone(1760, 0.08, 0.05);
   loadStats(true);
