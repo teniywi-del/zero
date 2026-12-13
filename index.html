@@ -1778,13 +1778,13 @@ function showMaker() {
   if (!$('#c-codename').value) $('#c-codename').value = r.codename || '';
   $('#li-d').textContent = d.ko + ' · ' + d.en; $('#li-r').textContent = a.rank || '—'; $('#li-n').textContent = a.agentNo || '—';
   if (!$('#c-date').value) $('#c-date').value = todayISO();
-  const st = $('#crStage'); st.textContent = r.probation !== false ? '수습 카드 · PROBATION' : '정식 카드 · ACTIVE'; st.className = 'stagechip ' + (r.probation !== false ? 'p' : 'a');
+  const hq = (r.assign || {}).dept === 'HQ', pb = r.probation !== false && !hq, st = $('#crStage'); st.textContent = hq ? '지휘부 카드 · COMMAND' : pb ? '수습 카드 · PROBATION' : '정식 카드 · ACTIVE'; st.className = 'stagechip ' + (pb ? 'p' : 'a');
   drawAll();
 }
 function cardData() {
   const r = CR.rec || {}, a = r.assign || {}, dept = DEPTS[a.dept] || DEPTS.RV;
   const rank = RANKS[a.rank] ? a.rank : dept.ranks[dept.ranks.length - 1];
-  return {codename: (($('#c-codename').value || r.codename || 'CODENAME') + '').trim() || 'CODENAME', dept, rank, agentNo: a.agentNo || ('Z-' + dept.id + '-000'), issued: ($('#c-date').value || todayISO()).replace(/-/g, '.'), probation: r.probation !== false};
+  return {codename: (($('#c-codename').value || r.codename || 'CODENAME') + '').trim() || 'CODENAME', dept, rank, agentNo: a.agentNo || ('Z-' + dept.id + '-000'), issued: ($('#c-date').value || todayISO()).replace(/-/g, '.'), probation: r.probation !== false && dept.id !== 'HQ'};
 }
 const CW = 1080, CH = 1712;
 const FM = '"IBM Plex Mono","Pretendard Variable",Pretendard,"Apple SD Gothic Neo",monospace', FS = '"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
