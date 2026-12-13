@@ -1904,13 +1904,12 @@ function drawBack(cv) {
   c.fillStyle = '#6f7782'; c.font = F(500, 20, 1); sp(c, 'UNIT 0 · REPUBLIC OF BELLORIA', 198, 426, 2);
   icon(c, 'warn', 118, 504, 52, '#e23b41');
   c.fillStyle = '#e23b41'; c.font = F(700, 30, 1); sp(c, 'WARNING · 경고', 188, 544, 4);
-  const W1 = ['본 카드를 습득한 자는', '즉시 폐기할 것.'], W2 = '본 부대는 존재하지 않는다.';
-  let y = 650;
+  const W1 = ['본 카드를 습득한 자는', '즉시 폐기할 것.'];
+  let y = 660;
   c.fillStyle = '#eef0f3';
-  for (const t of W1) { fit(c, t, 860, 66, 40, 800, 0); c.fillText(t, 118, y); y += 84; }
-  c.fillStyle = '#ffffff'; fit(c, W2, 860, 66, 40, 800, 0); c.fillText(W2, 118, y + 10); y += 94;
+  for (const t of W1) { fit(c, t, 860, 70, 40, 800, 0); c.fillText(t, 118, y); y += 90; }
   c.fillStyle = '#7c848f'; c.font = F(500, 24, 1);
-  y = wrap(c, 'ANY PERSON WHO FINDS THIS CARD MUST DESTROY IT IMMEDIATELY. THIS UNIT DOES NOT EXIST.', 118, y + 6, 860, 36);
+  y = wrap(c, 'ANY PERSON WHO FINDS THIS CARD MUST DESTROY IT IMMEDIATELY.', 118, y + 6, 860, 36);
   const by = Math.max(1110, y + 40);
   lbl(c, 'COMMANDING OFFICER APPROVAL · 지휘관 승인', 118, by);
   c.strokeStyle = '#3a414c'; c.lineWidth = 2; rr(c, 118, by + 24, 886, 300, 14); c.stroke();
